@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>CasinoX | Hardcore Uncut</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --bg: #000; --panel: #1b1c1d; --accent: #d91d3a; --success: #28a745; --gold: #f1c40f; --text-dim: #9ea0a3; --blue: #3498db; --brown: #8b4513; --opay-blue: #00d3b1; --purple: #a55eea; }
+        * { margin:0; padding:0; box-sizing:border-box; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); color: white; height: 100vh; overflow: hidden; }
+        .hidden { display: none !important; }
+        #game-loader { position: fixed; inset: 0; background: #000; z-index: 30000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .load-track { width: 200px; height: 3px; background: #222; margin-top: 20px; border-radius: 10px; overflow: hidden; }
+        .load-bar { width: 0%; height: 100%; background: var(--accent); }
+        .load-text { font-weight: 900; color: var(--accent); font-size: 1.5rem; letter-spacing: 5px; }
+        header { background: #1b1c1d; padding: 0 15px; display: flex; justify-content: space-between; align-items: center; height: 60px; border-bottom: 1px solid #333; }
+        .balance-pill { background: #000; padding: 8px 15px; border-radius: 20px; border: 1px solid #333; color: var(--gold); font-weight: 900; display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        nav { position: fixed; bottom: 0; width: 100%; background: #111; display: flex; height: 65px; border-top: 1px solid #333; z-index: 1000; }
+        nav div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.7rem; color: var(--text-dim); font-weight: bold; }
+        nav div.active { color: var(--accent); }
+        .page { height: calc(100vh - 125px); overflow-y: auto; padding-bottom: 30px; }
+        .av-history-bar { height: 35px; background: #000; display: flex; align-items: center; gap: 8px; padding: 0 10px; overflow-x: auto; border-bottom: 1px solid #222; }
+        .hist-item { padding: 2px 10px; border-radius: 15px; font-size: 0.7rem; background: #1b1c1d; font-weight: bold; }
+        .game-area { height: 26vh; background: radial-gradient(circle, #222 0%, #000 100%); position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .aviator-plane { position: absolute; bottom: 15%; left: 10%; font-size: 2.5rem; z-index: 10; filter: drop-shadow(0 0 10px var(--accent)); transition: none; }
+        .multiplier-display { font-size: 3.8rem; font-weight: 900; z-index: 5; }
+        .waiting-text { font-size: 1rem; color: var(--gold); font-weight: 900; }
+        
+        .av-sub-menu { display: flex; background: #111; border-bottom: 1px solid #222; height: 40px; }
+        .av-sub-tab { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; color: var(--text-dim); font-weight: bold; cursor: pointer; border-bottom: 2px solid transparent; }
+        .av-sub-tab.active { color: var(--accent); border-bottom: 2px solid var(--accent); }
+
+        .live-section { background: #0a0a0a; margin: 10px 15px; border-radius: 12px; border: 1px solid #222; }
+        .live-stats { padding: 10px 12px; font-size: 0.75rem; color: var(--text-dim); border-bottom: 1px solid #222; display: flex; justify-content: space-between; }
+        .live-scroll { height: 220px; overflow-y: auto; }
+        .bet-line { display: flex; justify-content: space-between; padding: 10px 12px; font-size: 0.8rem; border-bottom: 1px solid #111; transition: background 0.3s; }
+        .bet-line.win { background: rgba(40, 167, 69, 0.2); color: var(--success); font-weight: bold; border-left: 3px solid var(--success); }
+        
+        .top-wins-filter { display: flex; gap: 5px; padding: 10px; background: #161718; border-bottom: 1px solid #333; }
+        .filter-chip { flex: 1; padding: 6px; text-align: center; border-radius: 5px; font-size: 0.65rem; background: #222; color: #888; cursor: pointer; border: 1px solid #333; font-weight: bold; }
+        .filter-chip.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .leader-line { display: grid; grid-template-columns: 1fr 1.5fr 1fr 1fr; gap: 5px; padding: 10px; border-bottom: 1px solid #1a1a1a; font-size: 0.75rem; align-items: center; }
+        .leader-line .win-val { color: var(--success); font-weight: 900; }
+        .leader-line .mult-val { color: var(--gold); font-weight: 900; }
+
+        .mines-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 20px; max-width: 360px; margin: 0 auto; }
+        .mine-tile { aspect-ratio: 1; background: #2c2d2e; border-radius: 8px; border-bottom: 4px solid #111; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; cursor: pointer; transition: 0.2s; }
+        .mine-tile.reveal-win { background: #111; border-bottom: none; transform: translateY(2px); color: var(--gold); }
+        .mine-tile.reveal-bomb { background: var(--accent); border-bottom: none; transform: translateY(2px); }
+        
+        .bet-card { background: var(--panel); border-radius: 15px; padding: 12px; border: 1px solid #333; margin: 10px 15px; }
+        .bet-row { display: flex; gap: 8px; height: 60px; margin-bottom: 8px; }
+        .bet-btn { flex: 1; border-radius: 8px; border: none; font-weight: 900; color: white; cursor: pointer; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; }
+        .btn-green { background: #28a745; box-shadow: 0 4px 0 #1e7e34; }
+        .btn-gold { background: #f39c12; box-shadow: 0 4px 0 #d35400; color: #000; }
+        .btn-brown { background: var(--brown); box-shadow: 0 4px 0 #5d2e0a; }
+        #chat-drawer { position: fixed; bottom: -100%; left: 0; width: 100%; height: 65vh; background: #0d0d0d; z-index: 15000; transition: 0.4s; padding: 15px; border-top: 3px solid var(--accent); }
+        #chat-drawer.open { bottom: 0; }
+        .chat-list { height: 48vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .chat-msg { font-size: 0.85rem; padding: 10px; background: #1a1a1a; border-radius: 10px; border-left: 2px solid var(--accent); }
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 25000; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .auth-card { background: var(--panel); width: 100%; max-width: 400px; padding: 25px; border-radius: 20px; border: 1px solid #333; }
+        .auth-input { width: 100%; padding: 15px; background: #000; border: 1px solid #444; color: #fff; margin-bottom: 12px; border-radius: 10px; }
+        
+        .opay-card { background: #fff; color: #333; border-radius: 15px; width: 100%; max-width: 400px; overflow: hidden; }
+        .opay-header { background: #f8f9fb; padding: 20px; text-align: center; border-bottom: 1px solid #eee; }
+        .opay-amount { font-size: 2rem; font-weight: 900; color: #000; }
+        .opay-body { padding: 20px; }
+        .opay-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dotted #ccc; }
+        .opay-label { color: #888; font-size: 0.85rem; }
+        .opay-value { color: #000; font-weight: 700; font-size: 0.95rem; }
+        .copy-btn { color: var(--opay-blue); font-weight: bold; font-size: 0.8rem; cursor: pointer; border: 1px solid var(--opay-blue); padding: 2px 8px; border-radius: 4px; }
+        .opay-footer { padding: 15px 20px 25px; background: #fff; }
+        .btn-opay { background: var(--opay-blue); color: #fff; width: 100%; height: 50px; border-radius: 8px; border: none; font-weight: bold; font-size: 1rem; }
+        #trans-history-overlay { position: fixed; inset: 0; background: #000; z-index: 26000; padding: 20px; overflow-y: auto; }
+        select.auth-input { appearance: none; -webkit-appearance: none; }
+
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body onload="initMinesBoard()">
+
+<div id="game-loader" class="hidden">
+    <div class="load-text">CASINOX</div>
+    <div style="color:var(--text-dim); font-size:0.7rem; margin-top:10px;">INITIALIZING ENGINE...</div>
+    <div class="load-track"><div class="load-bar" id="load-progress"></div></div>
+</div>
+
+<div id="auth-screen" class="modal">
+    <div class="auth-card" id="login-box">
+        <h2 style="color:var(--accent); margin-bottom:20px; font-weight: 900;">LOGIN</h2>
+        <input type="email" id="log-email" class="auth-input" placeholder="Email">
+        <input type="password" id="log-pass" class="auth-input" placeholder="Password">
+        <button class="bet-btn btn-green" id="login-btn" style="width:100%; height:55px" onclick="handleLogin()">
+            <span class="btn-text">ACCESS ACCOUNT</span>
+        </button>
+        <p style="text-align:center; margin-top:20px; color:var(--text-dim); cursor: pointer;" onclick="toggleAuth(false)">New User? <span style="color:var(--accent)">Register</span></p>
+    </div>
+
+    <div class="auth-card hidden" id="signup-box" style="max-height: 90vh; overflow-y: auto;">
+        <h2 style="color:var(--accent); margin-bottom:20px; font-weight: 900;">REGISTER</h2>
+        <input type="text" id="reg-name" class="auth-input" placeholder="Full Name">
+        <input type="email" id="reg-email" class="auth-input" placeholder="Email">
+        <input type="tel" id="reg-phone" class="auth-input" placeholder="Phone Number">
+        <input type="password" id="reg-pass" class="auth-input" placeholder="Password">
+        <input type="text" id="reg-ref" class="auth-input" placeholder="Referral Code (Optional)">
+        <button class="bet-btn btn-green" id="signup-btn" style="width:100%; height:55px" onclick="handleSignup()">
+            <span class="btn-text">CREATE ACCOUNT</span>
+        </button>
+        <p style="text-align:center; margin-top:20px; color:var(--text-dim); cursor: pointer;" onclick="toggleAuth(true)">Already have account? <span style="color:var(--accent)">Login</span></p>
+    </div>
+</div>
+
+<div id="main-app" class="hidden">
+    <header>
+        <div style="font-weight:900; color:var(--accent); font-size:1.3rem;">CASINOX</div>
+        <div class="balance-pill" onclick="toggleChat()">
+            <span>💬</span> ₦<span id="u-balance">0.00</span>
+        </div>
+    </header>
+
+    <div id="page-lobby" class="page">
+        <div style="padding:20px 15px 10px; font-weight:900; color:var(--text-dim); font-size:0.8rem;">GAMES</div>
+        <div class="bet-card" onclick="bootGame('aviator')" style="height:110px; display:flex; align-items:center; gap:20px; cursor:pointer;">
+            <div style="font-size:3rem;">🚀</div>
+            <div><h3 style="color:var(--accent)">AVIATOR</h3><p style="color:var(--text-dim); font-size:0.8rem;">Elite Multiplayer Crash</p></div>
+        </div>
+        <div class="bet-card" onclick="bootGame('mines')" style="height:110px; display:flex; align-items:center; gap:20px; cursor:pointer;">
+            <div style="font-size:3rem;">💎</div>
+            <div><h3 style="color:var(--gold)">MINES PRO</h3><p style="color:var(--text-dim); font-size:0.8rem;">Hunt for Diamonds</p></div>
+        </div>
+    </div>
+
+    <div id="page-aviator" class="page hidden">
+        <div class="av-history-bar" id="av-hist-list"></div>
+        <div class="game-area">
+            <div class="aviator-plane" id="plane-icon">🚀</div>
+            <div id="av-mult-display" class="multiplier-display">1.00x</div>
+        </div>
+        <div class="bet-card">
+            <div class="bet-row">
+                <input type="number" id="avi-amt-1" value="100" style="width:35%; background:#000; color:#fff; border:1px solid #333; text-align:center; border-radius:8px; font-weight:900;">
+                <button id="avi-btn-1" class="bet-btn btn-green" onclick="aviBetAction(1)">BET</button>
+            </div>
+        </div>
+        <div class="bet-card">
+            <div class="bet-row">
+                <input type="number" id="avi-amt-2" value="100" style="width:35%; background:#000; color:#fff; border:1px solid #333; text-align:center; border-radius:8px; font-weight:900;">
+                <button id="avi-btn-2" class="bet-btn btn-green" onclick="aviBetAction(2)">BET</button>
+            </div>
+        </div>
+
+        <div class="av-sub-menu">
+            <div class="av-sub-tab active" onclick="switchAviTab('all')">ALL BETS</div>
+            <div class="av-sub-tab" onclick="switchAviTab('top')">TOP WINS</div>
+            <div class="av-sub-tab" onclick="switchAviTab('mult')">MULTIPLIERS</div>
+            <div class="av-sub-tab" onclick="switchAviTab('my')">MY BETS</div>
+        </div>
+
+        <div class="live-section">
+            <div id="top-wins-controls" class="top-wins-filter hidden">
+                <div class="filter-chip active" id="f-day" onclick="filterLeaderboard('day')">DAY</div>
+                <div class="filter-chip" id="f-month" onclick="filterLeaderboard('month')">MONTH</div>
+                <div class="filter-chip" id="f-year" onclick="filterLeaderboard('year')">YEAR</div>
+                <div class="filter-chip" id="f-all" onclick="filterLeaderboard('alltime')">ALL TIME</div>
+            </div>
+            <div class="live-stats"><span id="av-tab-title">ALL BETS</span><span style="color:var(--success)" id="total-bets-count">Fetching...</span></div>
+            <div class="live-scroll" id="live-bets-list"></div>
+        </div>
+    </div>
+
+    <div id="page-mines" class="page hidden">
+        <div style="text-align:center; padding:20px;"><h1 id="mines-mult-val" style="color:var(--gold); font-size:3rem;">1.00x</h1></div>
+        <div class="mines-grid" id="mines-board"></div>
+        <div class="bet-card">
+            <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.8rem; color:var(--text-dim);">MINES COUNT:</span>
+                <select id="mines-count-selector" style="background:#000; color:var(--gold); border:1px solid #333; padding:5px 10px; border-radius:5px;">
+                    <option value="1">1 Mine</option>
+                    <option value="3" selected>3 Mines</option>
+                    <option value="5">5 Mines</option>
+                    <option value="10">10 Mines</option>
+                    <option value="20">20 Mines</option>
+                    <option value="24">24 Mines</option>
+                </select>
+            </div>
+            <div class="bet-row">
+                <input type="number" id="m-bet-amt" value="100" style="width:40%; background:#000; color:#fff; border:1px solid #333; text-align:center; border-radius:8px; font-weight:900;">
+                <button id="m-main-btn" class="bet-btn btn-green" onclick="handleMinesStart()">START GAME</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-profile" class="page hidden">
+        <div class="bet-card" style="text-align:center; padding:30px;">
+            <div style="width:70px; height:70px; background:var(--accent); border-radius:50%; margin:0 auto 15px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; font-weight:900;">U</div>
+            <h2 id="prof-name">User</h2>
+            <h1 style="color:var(--gold); margin-top:15px;">₦<span id="prof-bal">0.00</span></h1>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; padding:0 15px;">
+            <button class="bet-btn btn-green" style="height:55px" onclick="openModal('dep')">DEPOSIT</button>
+            <button class="bet-btn" style="background:#333; height:55px" onclick="openModal('with')">WITHDRAW</button>
+        </div>
+        <button class="bet-btn" style="width:calc(100% - 30px); margin:15px; background:#222; height:50px;" onclick="viewHistory()">TRANSACTION HISTORY</button>
+        <button class="bet-btn" style="width:calc(100% - 30px); margin:0 15px; background:var(--accent); height:50px;" onclick="triggerSignOut()">SIGN OUT</button>
+    </div>
+
+    <div id="dep-modal" class="modal hidden">
+        <div class="auth-card" id="dep-step-1">
+            <h3 style="margin-bottom:20px; color:var(--gold); text-align:center;">DEPOSIT FUNDS</h3>
+            <input type="number" id="d-amount" class="auth-input" placeholder="Amount (₦)">
+            <select id="d-bank" class="auth-input">
+                <option value="" disabled selected>Select Your Bank</option>
+                <option value="OPay">OPay</option>
+                <option value="PalmPay">PalmPay</option>
+                <option value="SmartCash">SmartCash</option>
+                <option value="Momo PSB">Momo PSB</option>
+            </select>
+            <input type="text" id="d-sender" class="auth-input" placeholder="Your Account Name">
+            <button class="bet-btn btn-green" id="dep-next-btn" style="width:100%; height:55px" onclick="goToDepStep2()">NEXT</button>
+            <button onclick="closeModal('dep')" style="width:100%; background:none; border:none; color:#fff; margin-top:10px;">Cancel</button>
+        </div>
+        <div class="opay-card hidden" id="dep-step-2">
+            <div class="opay-header">
+                <div style="color:#666; font-size:0.8rem; margin-bottom:5px;">Transfer exactly</div>
+                <div class="opay-amount">₦<span id="display-amt">0.00</span></div>
+                <div id="dep-timer" style="color:var(--accent); font-weight:bold; margin-top:5px; font-size:0.8rem;">05:00</div>
+            </div>
+            <div class="opay-body">
+                <div class="opay-row"><div><div class="opay-label">Bank Name</div><div class="opay-value">OPay</div></div></div>
+                <div class="opay-row"><div><div class="opay-label">Account Number</div><div class="opay-value" id="display-acc-num">0000000000</div></div><div class="copy-btn" onclick="copyText('display-acc-num')">Copy</div></div>
+                <div class="opay-row"><div><div class="opay-label">Account Name</div><div class="opay-value" id="display-acc-name">Loading...</div></div></div>
+            </div>
+            <div class="opay-footer"><button class="btn-opay" onclick="submitDepFinal()">I HAVE PAID</button><div style="text-align:center; margin-top:15px; color:#888; font-size:0.75rem;" onclick="resetDepFlow()">Cancel Transaction</div></div>
+        </div>
+    </div>
+
+    <div id="with-modal" class="modal hidden">
+        <div class="auth-card">
+            <h3>Withdraw</h3>
+            <input type="number" id="w-amount" class="auth-input" placeholder="Amount (₦)">
+            <select id="w-bank" class="auth-input">
+                <option value="" disabled selected>Select Bank</option>
+                <option value="OPay">OPay</option>
+                <option value="PalmPay">PalmPay</option>
+                <option value="SmartCash">SmartCash</option>
+                <option value="Momo PSB">Momo PSB</option>
+            </select>
+            <input type="text" id="w-name" class="auth-input" placeholder="Account Name">
+            <input type="text" id="w-num" class="auth-input" placeholder="Account Number">
+            <button class="bet-btn btn-green" id="with-submit-btn" style="width:100%; height:50px" onclick="submitWith()">SUBMIT</button>
+            <button onclick="closeModal('with')" style="width:100%; background:none; border:none; color:#fff; margin-top:10px;">Cancel</button>
+        </div>
+    </div>
+
+    <div id="trans-history-overlay" class="hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:20px; background:#111; position:sticky; top:0; z-index:10;"><h2>ACTIVITY</h2><button onclick="document.getElementById('trans-history-overlay').classList.add('hidden')" style="color:#fff; background:none; border:none; font-size:1.5rem;">✕</button></div>
+        <div id="history-list-content" style="padding:0 20px;"></div>
+    </div>
+
+    <div id="chat-drawer">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;"><h3>COMMUNITY</h3><span onclick="toggleChat()" style="cursor:pointer">✕</span></div>
+        <div class="chat-list" id="chat-box-list"></div>
+        <div style="display:flex; gap:8px; margin-top:10px;"><input type="text" id="chat-input-field" class="auth-input" style="margin:0;" placeholder="Message..."><button class="bet-btn btn-green" style="width:80px; padding:0;" onclick="sendChatMessage()">SEND</button></div>
+    </div>
+
+    <nav>
+        <div onclick="navTo('lobby')" id="n-lobby" class="active">LOBBY</div>
+        <div onclick="navTo('profile')" id="n-profile">ACCOUNT</div>
+    </nav>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+import { getFirestore, doc, onSnapshot, setDoc, updateDoc, collection, addDoc, query, where, getDocs, orderBy, limit, serverTimestamp, increment } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDlDNCed5_HQ_l6avLHEq2gjQwCi-A4Kfo",
+    authDomain: "casinox-database.firebaseapp.com",
+    projectId: "casinox-database",
+    storageBucket: "casinox-database.firebasestorage.app",
+    messagingSenderId: "281369282260",
+    appId: "1:281369282260:web:ebf2af6b5f37a60303dd41"
+};
+
+const fb = initializeApp(firebaseConfig);
+const auth = getAuth(fb);
+const db = getFirestore(fb);
+
+let user = null, aviM = 1.0, aviS = 'waiting', bts = { 1: {a:false, m:0, id:null}, 2: {a:false, m:0, id:null} };
+let aviInterval = null, autoBotEnabled = { 1: false, 2: false };
+const botNames = ["Chinedu", "Emeka", "Sarah", "Tunde", "Blessing", "Musa", "Ibrahim", "Ngozi", "Victor", "David", "Joy", "Chioma", "Samuel", "Patience", "John", "Amaka", "Bisi", "Ade", "Funke", "Kojo"];
+
+const accounts = [
+    { name: "OPAY 9062196568", num: "9062196568" },
+    { name: "Bunyin", num: "9138599757" },
+    { name: "Enoch", num: "8035860488" }
+];
+let activeDepositAcc = null;
+
+function toggleBtnLoading(btnId, isLoading, originalText) {
+    const btn = document.getElementById(btnId);
+    if(isLoading) {
+        btn.disabled = true;
+        btn.innerHTML = '<div class="spinner"></div>';
+    } else {
+        btn.disabled = false;
+        btn.innerHTML = `<span class="btn-text">${originalText}</span>`;
+    }
+}
+
+window.filterLeaderboard = (range) => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    document.getElementById('f-'+range).classList.add('active');
+    loadTopWins(range);
+};
+
+async function loadTopWins(range) {
+    const list = document.getElementById('live-bets-list');
+    list.innerHTML = "<div style='text-align:center; padding:20px;'>Syncing...</div>";
+    
+    let now = new Date();
+    let startTime;
+    if(range === 'day') startTime = new Date(now.setHours(0,0,0,0));
+    else if(range === 'month') startTime = new Date(now.getFullYear(), now.getMonth(), 1);
+    else if(range === 'year') startTime = new Date(now.getFullYear(), 0, 1);
+    else startTime = new Date(0);
+
+    const q = query(
+        collection(db, "all_bets"), 
+        where("time", ">=", startTime),
+        where("payout", ">", 0),
+        orderBy("time", "desc"),
+        limit(50)
+    );
+
+    const snap = await getDocs(q);
+    list.innerHTML = snap.empty ? "<div style='text-align:center; padding:20px; color:#555;'>No huge wins yet.</div>" : "";
+    
+    let bets = [];
+    snap.forEach(d => bets.push(d.data()));
+    
+    if(currentAviTab === 'top') {
+        bets.sort((a,b) => b.payout - a.payout);
+    } else {
+        bets.sort((a,b) => (b.payout/b.amount) - (a.payout/a.amount));
+    }
+
+    bets.forEach(b => {
+        const mult = (b.payout / b.amount).toFixed(2);
+        const name = b.userName || "Player";
+        list.innerHTML += `
+            <div class="leader-line">
+                <span style="color:#fff">${b.time ? new Date(b.time.toMillis()).toLocaleDateString() : 'Now'}</span>
+                <span style="color:var(--text-dim)">${name}</span>
+                <span class="win-val">₦${b.payout.toFixed(0)}</span>
+                <span class="mult-val">${mult}x</span>
+            </div>`;
+    });
+}
+
+let mAct = false, mBombs = [], mMult = 1.0, mBet = 0, mBetId = null;
+
+window.initMinesBoard = () => {
+    const board = document.getElementById('mines-board');
+    board.innerHTML = "";
+    for(let i=0; i<25; i++) {
+        const t = document.createElement('div');
+        t.className = "mine-tile";
+        t.dataset.idx = i;
+        t.onclick = () => handleTileClick(i);
+        board.appendChild(t);
+    }
+};
+
+window.handleMinesStart = async () => {
+    const btn = document.getElementById('m-main-btn');
+    if(mAct) { 
+        const win = mBet * mMult; 
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(win) });
+        if(mBetId) await updateDoc(doc(db, "all_bets", mBetId), { payout: win, userName: user.name });
+        resetMines("WON ₦" + win.toFixed(2));
+        return; 
+    }
+    const amt = parseFloat(document.getElementById('m-bet-amt').value);
+    const mineCount = parseInt(document.getElementById('mines-count-selector').value);
+    if(!user || user.balance < amt || amt < 10) return alert("Low Balance (Min ₦10)");
+
+    mBet = amt; mAct = true; mMult = 1.0; mBombs = [];
+    document.getElementById('mines-mult-val').innerText = "1.00x";
+    
+    while(mBombs.length < mineCount) { 
+        let r = Math.floor(Math.random()*25); 
+        if(!mBombs.includes(r)) mBombs.push(r); 
+    }
+
+    await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(-amt) }); 
+    const docRef = await addDoc(collection(db, "all_bets"), { uid: auth.currentUser.uid, userName: user.name, amount: amt, payout: 0, type: 'mines', mines: mineCount, time: serverTimestamp() });
+    mBetId = docRef.id;
+
+    btn.innerText = "CASH OUT";
+    btn.className = "bet-btn btn-brown";
+    
+    document.querySelectorAll('.mine-tile').forEach(t => {
+        t.className = "mine-tile";
+        t.innerHTML = "";
+    });
+};
+
+function handleTileClick(i) {
+    if(!mAct) return;
+    const tile = document.querySelectorAll('.mine-tile')[i];
+    if(tile.classList.contains('reveal-win') || tile.classList.contains('reveal-bomb')) return;
+
+    if(mBombs.includes(i)) {
+        tile.classList.add('reveal-bomb');
+        tile.innerHTML = "💣";
+        revealAllBombs();
+        resetMines("BOOM! LOST");
+    } else {
+        tile.classList.add('reveal-win');
+        tile.innerHTML = "💎";
+        const mineCount = parseInt(document.getElementById('mines-count-selector').value);
+        const riskFactor = 1 + (mineCount * 0.1);
+        mMult = mMult === 1.0 ? (1.1 + (mineCount * 0.05)) : mMult * riskFactor;
+        document.getElementById('mines-mult-val').innerText = mMult.toFixed(2) + "x";
+    }
+}
+
+function revealAllBombs() {
+    mBombs.forEach(idx => {
+        const t = document.querySelectorAll('.mine-tile')[idx];
+        t.classList.add('reveal-bomb');
+        t.innerHTML = "💣";
+    });
+}
+
+function resetMines(msg) {
+    mAct = false;
+    const btn = document.getElementById('m-main-btn');
+    btn.innerText = "START GAME";
+    btn.className = "bet-btn btn-green";
+    if(msg.includes("LOST")) {
+        document.getElementById('mines-mult-val').innerText = "0.00x";
+    }
+}
+
+window.viewHistory = async () => {
+    bootGame('history-load-trigger');
+    const container = document.getElementById('history-list-content');
+    container.innerHTML = "<div style='text-align:center; padding-top:50px;'>Loading Activity...</div>";
+    try {
+        const q = query(collection(db, "transactions"), where("uid", "==", auth.currentUser.uid), orderBy("time", "desc"));
+        const snap = await getDocs(q);
+        document.getElementById('trans-history-overlay').classList.remove('hidden');
+        if(snap.empty) { container.innerHTML = "<div style='text-align:center; color:var(--text-dim); padding-top:50px;'>No transactions yet.</div>"; return; }
+        let html = ""; 
+        snap.forEach(d => {
+            const t = d.data();
+            const date = t.time ? new Date(t.time.toMillis()).toLocaleString() : "Processing...";
+            const color = t.type === 'deposit' ? 'var(--success)' : 'var(--accent)';
+            const statusColor = t.status === 'approved' ? 'var(--success)' : (t.status === 'pending' ? 'var(--gold)' : 'var(--accent)');
+            html += `<div style="background:var(--panel); padding:15px; border-radius:12px; margin-bottom:12px; border-left:4px solid ${color};"><div style="display:flex; justify-content:space-between; align-items:flex-start;"><div><b style="text-transform:uppercase; font-size:0.9rem;">${t.type}</b><div style="font-size:0.7rem; color:var(--text-dim); margin-top:4px;">${date}</div></div><div style="text-align:right;"><div style="font-weight:900; color:${color};">₦${parseFloat(t.amount).toLocaleString()}</div><div style="font-size:0.7rem; font-weight:bold; color:${statusColor}; margin-top:4px;">${t.status ? t.status.toUpperCase() : 'PENDING'}</div></div></div></div>`;
+        });
+        container.innerHTML = html;
+    } catch(err) { container.innerHTML = "<div style='color:red; text-align:center; padding-top:50px;'>Error loading history.</div>"; }
+};
+
+onAuthStateChanged(auth, u => {
+    if(u) {
+        document.getElementById('auth-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        onSnapshot(doc(db, "users", u.uid), (snap) => {
+            if(snap.exists()){
+                user = snap.data();
+                const bal = parseFloat(user.balance || 0);
+                const formatted = bal.toLocaleString('en-NG', {minimumFractionDigits: 2});
+                document.getElementById('u-balance').innerText = formatted;
+                document.getElementById('prof-bal').innerText = formatted;
+                document.getElementById('prof-name').innerText = user.name;
+            }
+        });
+        syncAviator(); syncChat();
+    } else {
+        document.getElementById('auth-screen').classList.remove('hidden');
+        document.getElementById('main-app').classList.add('hidden');
+    }
+});
+
+window.goToDepStep2 = () => {
+    const amt = document.getElementById('d-amount').value;
+    const bank = document.getElementById('d-bank').value;
+    if(!amt || amt < 100) return alert("Enter valid amount (Min ₦100)");
+    if(!bank) return alert("Please select your bank");
+    activeDepositAcc = accounts[Math.floor(Math.random() * accounts.length)];
+    document.getElementById('display-amt').innerText = parseFloat(amt).toLocaleString();
+    document.getElementById('display-acc-num').innerText = activeDepositAcc.num;
+    document.getElementById('display-acc-name').innerText = activeDepositAcc.name;
+    document.getElementById('dep-step-1').classList.add('hidden');
+    document.getElementById('dep-step-2').classList.remove('hidden');
+    startDepTimer();
+};
+window.submitDepFinal = async () => {
+    const amt = document.getElementById('d-amount').value;
+    try {
+        await addDoc(collection(db, "transactions"), { uid: auth.currentUser.uid, amount: amt, type: 'deposit', senderName: document.getElementById('d-sender').value, senderBank: document.getElementById('d-bank').value, paidTo: activeDepositAcc.name + " (" + activeDepositAcc.num + ")", status: 'pending', time: serverTimestamp() });
+        alert("Verification Sent!"); closeModal('dep'); resetDepFlow();
+    } catch(e) { alert(e.message); }
+};
+window.submitWith = async () => {
+    const a = parseFloat(document.getElementById('w-amount').value);
+    const bank = document.getElementById('w-bank').value;
+    if(isNaN(a) || user.balance < a || a < 1000) return alert("Invalid amount (Min ₦1,000)");
+    if(!bank) return alert("Please select a bank");
+    toggleBtnLoading('with-submit-btn', true, 'SUBMIT');
+    try {
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(-a) });
+        await addDoc(collection(db, "transactions"), { uid: auth.currentUser.uid, amount: a, type: 'withdraw', bankName: bank, accName: document.getElementById('w-name').value, accNum: document.getElementById('w-num').value, status: 'pending', time: serverTimestamp() });
+        alert("Withdrawal request sent."); closeModal('with');
+    } catch(e) { alert(e.message); } finally { toggleBtnLoading('with-submit-btn', false, 'SUBMIT'); }
+};
+
+let currentAviTab = 'all';
+
+window.switchAviTab = (tab) => {
+    currentAviTab = tab;
+    document.querySelectorAll('.av-sub-tab').forEach(t => t.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    
+    const title = document.getElementById('av-tab-title');
+    const filterBox = document.getElementById('top-wins-controls');
+    filterBox.classList.add('hidden');
+
+    if(tab === 'all') { title.innerText = "ALL BETS"; initLiveList(); }
+    else if(tab === 'top') { title.innerText = "BIG CASH OUT"; filterBox.classList.remove('hidden'); filterLeaderboard('day'); }
+    else if(tab === 'mult') { title.innerText = "HIGHEST MULTIPLIERS"; filterBox.classList.remove('hidden'); filterLeaderboard('alltime'); }
+    else if(tab === 'my') { title.innerText = "MY BETS"; loadMyBets(); }
+};
+
+async function loadMyBets() {
+    const list = document.getElementById('live-bets-list');
+    list.innerHTML = "<div style='text-align:center; padding:20px;'>Syncing your bets...</div>";
+    try {
+        const q = query(collection(db, "all_bets"), where("uid", "==", auth.currentUser.uid), orderBy("time", "desc"), limit(30));
+        const snap = await getDocs(q);
+        list.innerHTML = snap.empty ? "<div style='text-align:center; padding:20px; color:#555;'>No bets found.</div>" : "";
+        snap.forEach(d => {
+            const b = d.data();
+            const isWin = b.payout > 0;
+            const timeStr = b.time ? new Date(b.time.toMillis()).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : "Now";
+            list.innerHTML += `
+                <div class="bet-line ${isWin ? 'win' : ''}">
+                    <span>${timeStr}</span>
+                    <span style="color:#888;">₦${b.amount}</span>
+                    <span style="font-weight:900;">${isWin ? (b.payout/b.amount).toFixed(2)+'x' : '-'}</span>
+                    <span style="text-align:right; width:60px;">${isWin ? '₦'+b.payout.toFixed(1) : ''}</span>
+                </div>`;
+        });
+    } catch(e) { list.innerHTML = "Error loading your bets."; }
+}
+
+function syncAviator() {
+    onSnapshot(doc(db, "engine", "multiplier_control"), async s => {
+        const d = s.data(); if(!d) return;
+        aviS = d.status; 
+        const mEl = document.getElementById('av-mult-display'); 
+        const p = document.getElementById('plane-icon'); 
+        clearInterval(aviInterval);
+
+        if(aviS === 'flying') {
+            const start = d.startTime?.toMillis() || Date.now();
+            aviInterval = setInterval(() => {
+                const el = (Date.now() - start) / 1000;
+                aviM = Math.max(1.0, Math.pow(Math.E, 0.11 * el));
+                if(aviM >= d.crash_at) { 
+                    aviM = d.crash_at; 
+                    clearInterval(aviInterval); 
+                    bts[1].a = false; bts[2].a = false; 
+                    mEl.innerHTML = `<span style="color:var(--accent)">FLEW AWAY!</span>`; 
+                }
+                else { 
+                    mEl.innerText = aviM.toFixed(2) + "x"; 
+                    p.style.left = Math.min(80, 10 + (aviM * 2.5)) + "%"; 
+                    p.style.bottom = Math.min(70, 15 + (aviM * 3)) + "%"; 
+                }
+                refreshButtons(); updateLiveBets();
+            }, 50); 
+        } else { 
+            mEl.innerHTML = aviS === 'waiting' ? `<span class="waiting-text">WAITING...</span>` : `<span style="color:var(--accent)">${d.crash_at.toFixed(2)}x</span>`; 
+            p.style.left = "10%"; p.style.bottom = "15%"; 
+            if(aviS === 'waiting') {
+                if(currentAviTab === 'all') initLiveList(); 
+                autoBotEnabled[1] = false; autoBotEnabled[2] = false;
+                bts[1].a = false; bts[2].a = false;
+            }
+            refreshButtons(); 
+        }
+    });
+}
+
+window.aviBetAction = async (n) => {
+    const amt = parseFloat(document.getElementById('avi-amt-'+n).value);
+    if(aviS === 'waiting' && !bts[n].a) {
+        if(!user || user.balance < amt) return alert("Low Balance");
+        autoBotEnabled[n] = true; 
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(-amt) });
+        const docRef = await addDoc(collection(db, "all_bets"), { uid: auth.currentUser.uid, userName: user.name, amount: amt, payout: 0, time: serverTimestamp(), type: 'aviator' });
+        bts[n] = { a: true, m: amt, id: docRef.id };
+    } else if(aviS === 'flying' && bts[n].a) {
+        const win = bts[n].m * aviM; 
+        const bid = bts[n].id; 
+        bts[n].a = false;
+        autoBotEnabled[n] = false;
+        await updateDoc(doc(db, "users", auth.currentUser.uid), { balance: increment(win) });
+        if(bid) await updateDoc(doc(db, "all_bets", bid), { payout: win, userName: user.name });
+    }
+    refreshButtons();
+};
+
+function refreshButtons() { 
+    [1,2].forEach(n => { 
+        const b = document.getElementById('avi-btn-'+n); 
+        if(bts[n].a) { 
+            b.innerText = aviS === 'flying' ? `CASH ₦${(bts[n].m * aviM).toFixed(1)}` : "WAITING..."; 
+            b.className="bet-btn btn-gold"; 
+        } else { 
+            b.innerText = "BET"; 
+            b.className="bet-btn btn-green"; 
+        } 
+    }); 
+}
+
+window.copyText = (id) => { const t = document.getElementById(id).innerText; navigator.clipboard.writeText(t); alert("Copied!"); };
+function startDepTimer() { let t = 300; window.depInt = setInterval(() => { t--; let m=Math.floor(t/60), s=t%60; document.getElementById('dep-timer').innerText = `${m}:${s<10?'0':''}${s}`; if(t<=0){clearInterval(window.depInt); closeModal('dep');} }, 1000); }
+window.resetDepFlow = () => { document.getElementById('dep-step-1').classList.remove('hidden'); document.getElementById('dep-step-2').classList.add('hidden'); clearInterval(window.depInt); };
+
+window.navTo = (p) => { 
+    document.getElementById('game-loader').classList.remove('hidden'); 
+    document.getElementById('load-progress').style.width = "0%";
+    let p_val = 0; 
+    let iv = setInterval(() => { 
+        p_val += 15; 
+        document.getElementById('load-progress').style.width = p_val + "%"; 
+        if(p_val === 60) {
+            document.querySelectorAll('.page').forEach(pg => pg.classList.add('hidden')); 
+            document.getElementById('page-'+p).classList.remove('hidden'); 
+            document.querySelectorAll('nav div').forEach(d => d.classList.remove('active')); 
+            const navBtn = document.getElementById('n-'+p);
+            if(navBtn) navBtn.classList.add('active');
+        }
+        if(p_val >= 100) { clearInterval(iv); document.getElementById('game-loader').classList.add('hidden'); } 
+    }, 35); 
+};
+
+window.toggleChat = () => document.getElementById('chat-drawer').classList.toggle('open');
+window.openModal = (m) => { document.getElementById(m+'-modal').classList.remove('hidden'); };
+window.closeModal = (m) => { document.getElementById(m+'-modal').classList.add('hidden'); };
+
+window.handleLogin = async () => { 
+    toggleBtnLoading('login-btn', true, 'ACCESS ACCOUNT');
+    try { await signInWithEmailAndPassword(auth, document.getElementById('log-email').value, document.getElementById('log-pass').value); } 
+    catch(e) { alert(e.message); toggleBtnLoading('login-btn', false, 'ACCESS ACCOUNT'); } 
+};
+
+window.handleSignup = async () => { 
+    const name = document.getElementById('reg-name').value;
+    const email = document.getElementById('reg-email').value;
+    const phone = document.getElementById('reg-phone').value;
+    const pass = document.getElementById('reg-pass').value;
+    const ref = document.getElementById('reg-ref').value;
+
+    if(!name || !email || !phone || !pass) return alert("Please fill all required fields.");
+
+    toggleBtnLoading('signup-btn', true, 'CREATE ACCOUNT');
+    try { 
+        const c = await createUserWithEmailAndPassword(auth, email, pass); 
+        await setDoc(doc(db, "users", c.user.uid), { 
+            name: name, 
+            email: email, 
+            phone: phone, 
+            referralCode: ref || "none",
+            balance: 0,
+            joined: serverTimestamp()
+        }); 
+    } catch(e) { 
+        alert(e.message); 
+        toggleBtnLoading('signup-btn', false, 'CREATE ACCOUNT'); 
+    } 
+};
+
+window.triggerSignOut = () => signOut(auth).then(() => location.reload());
+
+window.toggleAuth = (showLogin) => { 
+    if(showLogin) {
+        document.getElementById('login-box').classList.remove('hidden'); 
+        document.getElementById('signup-box').classList.add('hidden'); 
+    } else {
+        document.getElementById('login-box').classList.add('hidden'); 
+        document.getElementById('signup-box').classList.remove('hidden'); 
+    }
+};
+
+function initLiveList() { 
+    if(currentAviTab !== 'all') return;
+    const l = document.getElementById('live-bets-list'); 
+    l.innerHTML = ""; 
+    document.getElementById('total-bets-count').innerText = (Math.floor(Math.random()*150)+200) + " Bets"; 
+    for(let i=0; i<30; i++) { 
+        const n = botNames[Math.floor(Math.random()*botNames.length)], a = (Math.floor(Math.random()*20)+1)*100, t = (1.1 + Math.random()*6).toFixed(2); 
+        l.innerHTML += `<div class="bet-line" id="bt-${i}" data-target="${t}"><span>${n}</span><span id="bt-v-${i}">₦${a}</span></div>`; 
+    } 
+}
+
+function updateLiveBets() { 
+    if(currentAviTab !== 'all') return;
+    document.querySelectorAll('.bet-line').forEach(el => { 
+        if(!el.classList.contains('win') && aviM >= parseFloat(el.dataset.target)) { 
+            el.classList.add('win'); 
+            el.querySelector('span:last-child').innerText = el.dataset.target + "x"; 
+        } 
+    }); 
+}
+
+function syncChat() { onSnapshot(query(collection(db, "chats"), orderBy("time", "desc"), limit(15)), s => { const b = document.getElementById('chat-box-list'); b.innerHTML = ""; s.forEach(d => { const c = d.data(); b.innerHTML = `<div class="chat-msg"><b>${c.name}:</b> ${c.msg}</div>` + b.innerHTML; }); }); }
+window.sendChatMessage = async () => { const f = document.getElementById('chat-input-field'); if(!f.value) return; await addDoc(collection(db, "chats"), { name: user.name, msg: f.value, time: serverTimestamp() }); f.value = ""; };
+
+window.bootGame = (t) => { if(t) navTo(t); };
+</script>
+</body>
+</html>
